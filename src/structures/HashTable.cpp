@@ -12,6 +12,16 @@ HashTable::HashTable(int bucketCount) : bucketCount_(bucketCount) {
 }
 
 HashTable::~HashTable() {
+    clear();
+    delete[] chains_;
+    chains_ = nullptr;
+}
+
+void HashTable::clear() {
+    if (chains_ == nullptr) {
+        count_ = 0;
+        return;
+    }
     for (int i = 0; i < bucketCount_; ++i) {
         Node* node = chains_[i];
         while (node != nullptr) {
@@ -21,8 +31,6 @@ HashTable::~HashTable() {
         }
         chains_[i] = nullptr;
     }
-    delete[] chains_;
-    chains_ = nullptr;
     count_ = 0;
 }
 

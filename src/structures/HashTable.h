@@ -31,6 +31,7 @@ public:
     Job* insert(const Job& job);
     Job* search(const std::string& jobID) const;
     bool remove(const std::string& jobID);
+    void clear();
     std::size_t hashFunction(const std::string& key) const;
 
     // Registry iteration ordered by submission sequence (stable for the GUI).

@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <exception>
 #include <iostream>
+#include <mutex>
 #include <string>
 #include <utility>
 #include <vector>
@@ -315,6 +316,7 @@ public:
     std::string frontendDirectory_;
     std::chrono::steady_clock::time_point startedAt_;
     bool frontendMounted_ = false;
+    std::mutex mutex_;
     httplib::Server server_;
 
 private:
@@ -384,8 +386,18 @@ void handleScheduleNext(CloudFlowManager& manager, httplib::Response& res) {
 
 void ApiServer::Impl::registerApiRoutes() {
     httplib::Server& svr = server_;
+    // Serialize access to the plain, non-thread-safe CloudFlowManager with a
+    // mutex rather than shrinking cpp-httplib's thread pool to 1 (a single
+    // thread blocks for the 5s HTTP keep-alive window on each connection).
+    auto locked = [this](auto handler) {
+        return [this, handler = std::move(handler)](const httplib::Request& req,
+                                                    httplib::Response& res) {
+            std::lock_guard<std::mutex> lock(mutex_);
+            handler(req, res);
+        };
+    };
 
-    svr.Get("/api/health", [this](const httplib::Request&, httplib::Response& res) {
+    svr.Get("/api/health", locked([this](const httplib::Request&, httplib::Response& res) {
         const auto uptime = std::chrono::duration_cast<std::chrono::seconds>(
                                 std::chrono::steady_clock::now() - startedAt_)
                                 .count();
@@ -399,26 +411,67 @@ void ApiServer::Impl::registerApiRoutes() {
                            {"available", manager_.availableWorkerCount()}};
         data["frontendMounted"] = frontendMounted_;
         respondOk(res, data);
-    });
+    }));
 
-    svr.Get("/api/dashboard", [this](const httplib::Request&, httplib::Response& res) {
+    svr.Get("/api/dashboard", locked([this](const httplib::Request&, httplib::Response& res) {
         respondOk(res, dashboardJson(manager_));
-    });
+    }));
 
-    // List every registered job (hash table iteration).
-    svr.Get("/api/jobs", [this](const httplib::Request&, httplib::Response& res) {
+    // List every registered job (hash table iteration) + bucket chains.
+    svr.Get("/api/jobs", locked([this](const httplib::Request&, httplib::Response& res) {
+        const HashTable& registry = manager_.registry();
+        json bucketList = json::array();
+        const auto rawBuckets = registry.buckets();
+        for (std::size_t i = 0; i < rawBuckets.size(); ++i) {
+            json entries = json::array();
+            for (const std::string& id : rawBuckets[i]) {
+                const Job* job = registry.search(id);
+                if (job != nullptr) {
+                    entries.push_back({{"jobID", job->jobID},
+                                       {"priority", job->priority},
+                                       {"status", toString(job->status)}});
+                }
+            }
+            bucketList.push_back({{"index", static_cast<int>(i)}, {"jobs", entries}});
+        }
+
+        const double loadFactor = registry.bucketCount() > 0
+                                      ? static_cast<double>(registry.count()) / registry.bucketCount()
+                                      : 0.0;
+
         json data;
-        data["jobs"] = jobListJson(manager_.registry(), manager_.allJobs());
+        data["jobs"] = jobListJson(registry, manager_.allJobs());
         data["total"] = manager_.totalJobs();
+        data["buckets"] = bucketList;
+        data["registry"] = {
+            {"buckets", registry.bucketCount()},
+            {"jobs", registry.count()},
+            {"collisions", registry.collisions()},
+            {"loadFactor", loadFactor}
+        };
         respondOk(res, data);
-    });
+    }));
 
-    svr.Post("/api/jobs", [this](const httplib::Request& req, httplib::Response& res) {
+    svr.Post("/api/jobs", locked([this](const httplib::Request& req, httplib::Response& res) {
         handleSubmit(manager_, req, res);
-    });
+    }));
+
+    svr.Post("/api/reset", locked([this](const httplib::Request&, httplib::Response& res) {
+        manager_.reset();
+        json data = dashboardJson(manager_);
+        data["message"] = "Simulation reset. All data structures cleared.";
+        respondOk(res, data);
+    }));
+
+    svr.Post("/api/demo", locked([this](const httplib::Request&, httplib::Response& res) {
+        manager_.loadDemoScenario();
+        json data = dashboardJson(manager_);
+        data["message"] = "Demo scenario loaded across queue, max heap, workers, registry and history.";
+        respondOk(res, data);
+    }));
 
     // ---- incoming FIFO queue -------------------------------------------
-    svr.Get("/api/queue", [this](const httplib::Request&, httplib::Response& res) {
+    svr.Get("/api/queue", locked([this](const httplib::Request&, httplib::Response& res) {
         const auto jobs = manager_.incomingJobs();
         json list = json::array();
         int position = 0;
@@ -435,9 +488,9 @@ void ApiServer::Impl::registerApiRoutes() {
         data["jobs"] = list;
         data["display"] = manager_.queue().display();
         respondOk(res, data);
-    });
+    }));
 
-    svr.Post("/api/queue/transfer", [this](const httplib::Request&, httplib::Response& res) {
+    svr.Post("/api/queue/transfer", locked([this](const httplib::Request&, httplib::Response& res) {
         int transferred = 0;
         const Result result = manager_.transferIncomingToScheduler(&transferred);
         if (!result.ok) {
@@ -452,10 +505,10 @@ void ApiServer::Impl::registerApiRoutes() {
                               ? "The incoming queue was empty, nothing to transfer."
                               : std::to_string(transferred) + " job(s) moved into the priority scheduler.";
         respondOk(res, data);
-    });
+    }));
 
     // ---- priority Max Heap ---------------------------------------------
-    svr.Get("/api/scheduler", [this](const httplib::Request&, httplib::Response& res) {
+    svr.Get("/api/scheduler", locked([this](const httplib::Request&, httplib::Response& res) {
         const auto heap = manager_.scheduledJobs();
         json nodes = json::array();
         for (std::size_t i = 0; i < heap.size(); ++i) {
@@ -490,14 +543,14 @@ void ApiServer::Impl::registerApiRoutes() {
         data["max"] = top != nullptr ? jobJson(manager_.registry(), *top) : json(nullptr);
         data["availableWorkers"] = manager_.availableWorkerCount();
         respondOk(res, data);
-    });
+    }));
 
-    svr.Post("/api/scheduler/next", [this](const httplib::Request&, httplib::Response& res) {
+    svr.Post("/api/scheduler/next", locked([this](const httplib::Request&, httplib::Response& res) {
         handleScheduleNext(manager_, res);
-    });
+    }));
 
     // ---- workers / execution -------------------------------------------
-    svr.Get("/api/workers", [this](const httplib::Request&, httplib::Response& res) {
+    svr.Get("/api/workers", locked([this](const httplib::Request&, httplib::Response& res) {
         json data;
         data["workers"] = workersArray(manager_);
         data["total"] = CloudFlowManager::kWorkerCount;
@@ -505,9 +558,9 @@ void ApiServer::Impl::registerApiRoutes() {
         data["busy"] = CloudFlowManager::kWorkerCount - manager_.availableWorkerCount();
         data["tick"] = manager_.tickCount();
         respondOk(res, data);
-    });
+    }));
 
-    svr.Post("/api/execution/tick", [this](const httplib::Request&, httplib::Response& res) {
+    svr.Post("/api/execution/tick", locked([this](const httplib::Request&, httplib::Response& res) {
         const TickOutcome outcome = manager_.advanceTick();
         json completed = json::array();
         for (const Job* job : outcome.completed) {
@@ -534,11 +587,11 @@ void ApiServer::Impl::registerApiRoutes() {
                               : std::to_string(completed.size()) + " job(s) completed on tick " +
                                     std::to_string(outcome.tick) + ".";
         respondOk(res, data);
-    });
+    }));
 
     // ---- priority update ----------------------------------------------
     svr.Patch(R"(/api/jobs/([^/]+)/priority)",
-              [this](const httplib::Request& req, httplib::Response& res) {
+              locked([this](const httplib::Request& req, httplib::Response& res) {
                   const std::string jobID = req.matches.size() > 1 ? req.matches[1].str() : "";
                   json payload;
                   std::string error;
@@ -567,11 +620,11 @@ void ApiServer::Impl::registerApiRoutes() {
                   data["message"] = "Priority of '" + jobID + "' updated to " +
                                     std::to_string(priority) + ".";
                   respondOk(res, data);
-              });
+              }));
 
     // ---- job failure ---------------------------------------------------
     svr.Post(R"(/api/jobs/([^/]+)/fail)",
-             [this](const httplib::Request& req, httplib::Response& res) {
+             locked([this](const httplib::Request& req, httplib::Response& res) {
                  const std::string jobID = req.matches.size() > 1 ? req.matches[1].str() : "";
                  Job* failed = nullptr;
                  const Result result = manager_.failJob(jobID, &failed);
@@ -584,10 +637,10 @@ void ApiServer::Impl::registerApiRoutes() {
                  data["historySize"] = manager_.history().size();
                  data["message"] = "Job '" + jobID + "' marked as FAILED and moved to history.";
                  respondOk(res, data);
-             });
+             }));
 
     // ---- job registry search (hash table) ------------------------------
-    svr.Get(R"(/api/jobs/([^/]+))", [this](const httplib::Request& req, httplib::Response& res) {
+    svr.Get(R"(/api/jobs/([^/]+))", locked([this](const httplib::Request& req, httplib::Response& res) {
         const std::string jobID = req.matches.size() > 1 ? req.matches[1].str() : "";
         Job* job = manager_.findJob(jobID);
         if (job == nullptr) {
@@ -602,10 +655,10 @@ void ApiServer::Impl::registerApiRoutes() {
         data["location"] = locationJson(manager_, job);
         data["hashBucket"] = static_cast<int>(manager_.registry().hashFunction(jobID));
         respondOk(res, data);
-    });
+    }));
 
     // ---- history (linked list) -----------------------------------------
-    svr.Get("/api/history", [this](const httplib::Request&, httplib::Response& res) {
+    svr.Get("/api/history", locked([this](const httplib::Request&, httplib::Response& res) {
         const auto jobs = manager_.historyJobs();
         json list = json::array();
         int position = 0;
@@ -628,7 +681,7 @@ void ApiServer::Impl::registerApiRoutes() {
         data["display"] = manager_.history().display();
         data["tick"] = manager_.tickCount();
         respondOk(res, data);
-    });
+    }));
 }
 
 void ApiServer::Impl::registerStaticRoutes() {
@@ -669,12 +722,9 @@ bool ApiServer::Impl::mountFrontend() {
 void ApiServer::Impl::setup() {
     server_.set_payload_max_length(1024 * 1024);
 
-    // The manager and its four data structures are intentionally plain, non
-    // thread safe C++ objects, while the dashboard issues several requests in
-    // parallel. Serving requests from a single worker thread keeps every
-    // handler call strictly serialized, so no request can observe (or race
-    // with) a half-applied heap rotation or queue mutation.
-    server_.new_task_queue = [] { return new httplib::ThreadPool(1); };
+    // Allow concurrent HTTP keep-alive connections (browsers open up to 6 in
+    // parallel) while serializing manager_ access with mutex_ inside API routes.
+    server_.new_task_queue = [] { return new httplib::ThreadPool(16); };
 
     registerApiRoutes();
     registerStaticRoutes();

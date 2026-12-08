@@ -68,6 +68,8 @@ public:
     Result updatePriority(const std::string& jobID, int newPriority);
     Result failJob(const std::string& jobID, Job** failed = nullptr);
     TickOutcome advanceTick();
+    void reset();
+    void loadDemoScenario();
 
     // ---- queries -------------------------------------------------------
     Job* findJob(const std::string& jobID) const;

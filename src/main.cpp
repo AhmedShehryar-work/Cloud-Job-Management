@@ -53,10 +53,11 @@ std::string resolveFrontendDirectory(const std::string& explicitDir) {
 
 void printUsage() {
     std::cout << "CloudFlow - simulated cloud job scheduler\n\n"
-                 "Usage: cloudflow [--port <port>] [--host <host>] [--frontend <dir>]\n\n"
+                 "Usage: cloudflow [--port <port>] [--host <host>] [--frontend <dir>] [--demo]\n\n"
                  "  --port      TCP port for the HTTP server (default 8080)\n"
                  "  --host      Interface to bind (default 127.0.0.1)\n"
                  "  --frontend  Directory that contains index.html\n"
+                 "  --demo      Preload a multi-stage demo scenario on startup\n"
                  "  --help      Show this message\n";
 }
 
@@ -66,12 +67,17 @@ int main(int argc, char** argv) {
     int port = kDefaultPort;
     std::string host = kDefaultHost;
     std::string explicitFrontend;
+    bool demoMode = false;
 
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--help" || arg == "-h") {
             printUsage();
             return 0;
+        }
+        if (arg == "--demo") {
+            demoMode = true;
+            continue;
         }
         if (arg == "--port" && i + 1 < argc) {
             const int parsed = std::atoi(argv[++i]);
@@ -112,11 +118,16 @@ int main(int argc, char** argv) {
     }
 
     cloudflow::CloudFlowManager manager;
+    if (demoMode) {
+        manager.loadDemoScenario();
+        std::cout << "[info] demo scenario preloaded (" << manager.totalJobs() << " jobs across all stages)\n";
+    }
     cloudflow::ApiServer server(manager, frontendDir);
 
     std::cout << "[info] listening on http://" << host << ":" << port << "\n"
               << "[info] API base: http://" << host << ":" << port << "/api\n"
-              << "[info] press Ctrl+C to stop\n";
+              << "[info] press Ctrl+C to stop\n"
+              << std::flush;
 
     if (!server.listen(host, port)) {
         std::cerr << "[error] could not start the server on " << host << ":" << port

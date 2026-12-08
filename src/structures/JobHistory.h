@@ -22,6 +22,7 @@ public:
     Job* search(const std::string& jobID) const;
     bool isEmpty() const { return head_ == nullptr; }
     int size() const { return size_; }
+    void clear();
 
     // Insertion order (oldest first).
     std::vector<Job*> toVector() const;

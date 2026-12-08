@@ -1,15 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#5b8cff" />
-      <stop offset="55%" stop-color="#8b5cf6" />
-      <stop offset="100%" stop-color="#22d3ee" />
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="14" fill="#0b0f16" />
-  <rect x="4" y="4" width="56" height="56" rx="12" fill="url(#g)" opacity="0.16" />
-  <g fill="none" stroke="url(#g)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M43 43a9 9 0 0 0 1-17.94A12 12 0 0 0 21 24.8A7.6 7.6 0 0 0 22.6 43H43Z" />
-    <path d="M27 33.5 32 28.5l5 5" />
-  </g>
+  <rect width="64" height="64" rx="4" fill="#0b0f19" />
+  <rect x="3" y="3" width="58" height="58" rx="2" fill="none" stroke="#3b4c66" stroke-width="2" />
+  <path d="M16 42h32" stroke="#64748b" stroke-width="3" stroke-linecap="square" />
+  <path d="M18 32l14-14 14 14" fill="none" stroke="#fbbf24" stroke-width="4.5" stroke-linecap="square" stroke-linejoin="miter" />
+  <rect x="28" y="29" width="8" height="8" fill="#fbbf24" />
 </svg>

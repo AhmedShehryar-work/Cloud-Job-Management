@@ -30,6 +30,24 @@ works offline. To download them with CMake instead, configure with
 
 ## Build & run
 
+### Quick start (Linux / macOS with `g++` + `make`)
+
+```bash
+./run.sh --demo        # builds, preloads a multi-stage demo scenario, and starts the server
+# or using Make directly:
+make test              # build and run unit tests
+make demo              # run with the preloaded demo scenario
+make run               # run with an empty state
+```
+
+Options for `./run.sh`:
+
+```text
+./run.sh [--demo] [--port <port>] [--host <host>] [--test] [--rebuild]
+```
+
+### CMake (Windows / macOS / Linux)
+
 ```bash
 # Windows (PowerShell / cmd)
 cmake -S . -B build
@@ -47,7 +65,7 @@ Then open **http://127.0.0.1:8080**.
 Command line options:
 
 ```text
-cloudflow [--port <port>] [--host <host>] [--frontend <dir>]
+cloudflow [--port <port>] [--host <host>] [--frontend <dir>] [--demo]
 ```
 
 The binary finds `frontend/` automatically (it is compiled in as
@@ -88,6 +106,8 @@ Every response is `{"success": true, "data": ...}` or
 | GET | `/api/workers` | Worker cards state |
 | POST | `/api/execution/tick` | Advance execution by one tick |
 | GET | `/api/history` | Completed and failed jobs in linked-list order |
+| POST | `/api/demo` | Reset and preload a multi-stage demo scenario |
+| POST | `/api/reset` | Clear all data structures and reset tick counter |
 
 Status codes: `400` invalid input, `404` unknown job, `409` duplicate ID / empty heap / busy
 workers / invalid state transition, `500` unexpected error.
@@ -102,11 +122,24 @@ workers / invalid state transition, `500` unexpected error.
    to history. A running job can be marked `FAILED` instead.
 5. The dashboard, heap tree and every table are rendered from backend responses only.
 
+## Presentation demo guide
+
+1. Start with `./run.sh --test --demo` (or click **Demo scenario** in the top bar) to show all four data structures populated simultaneously.
+2. **Dashboard**: show live counts, pipeline stages, worker slots, hash table load factor, and use the quick pipeline buttons (**Transfer queue**, **Schedule next**, **Advance tick**).
+3. **Incoming Queue**: show the circular FIFO buffer (`FRONT → ... → REAR`) and transfer queued jobs to the priority scheduler.
+4. **Priority Scheduler**: show the live SVG **Max Heap** binary tree, simulated `extractMax()` order, and inline priority updates (`heapifyUp` / `heapifyDown`).
+5. **Workers**: advance execution ticks to complete jobs or trigger **Mark as failed** to test failure handling.
+6. **Job Registry**: inspect the 17-bucket **Hash Table** separate-chaining grid (highlighting collisions) and perform `O(1)` lookup by Job ID.
+7. **Job History**: show the **Singly Linked List** (`HEAD → ... → TAIL · NULL`) preserving completion/failure order.
+8. Click **Reset** in the top bar at any time to clear all state and demonstrate submitting fresh jobs via **Submit Job** → **Load sample jobs**.
+
 ## Project layout
 
 ```text
 CloudFlow/
 ├── CMakeLists.txt
+├── Makefile
+├── run.sh
 ├── src/
 │   ├── main.cpp
 │   ├── models/Job.h
@@ -121,4 +154,3 @@ CloudFlow/
 │   └── assets/favicon.svg
 └── third_party/     httplib.h, json.hpp
 ```
-"# Cloud-Job-Management" 

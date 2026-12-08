@@ -12,27 +12,27 @@
       subtitle: 'Live state of the simulated cloud scheduler',
     },
     submit: {
-      title: 'Submit Job',
+      title: 'Submit job',
       subtitle: 'Register a new job into the incoming FIFO queue',
     },
     queue: {
-      title: 'Incoming Queue',
-      subtitle: 'Circular FIFO buffer — jobs wait here before scheduling',
+      title: 'Incoming queue',
+      subtitle: 'Circular FIFO buffer where jobs wait before scheduling',
     },
     scheduler: {
-      title: 'Priority Scheduler',
-      subtitle: 'Max heap ordering — highest priority, earliest submission first',
+      title: 'Priority scheduler',
+      subtitle: 'Max heap ordering: highest priority, earliest submission first',
     },
     workers: {
       title: 'Workers',
       subtitle: 'Three simulated execution slots',
     },
     registry: {
-      title: 'Job Registry',
-      subtitle: 'Hash table with separate chaining — the single owner of every job',
+      title: 'Job registry',
+      subtitle: 'Hash table with separate chaining, the single owner of every job',
     },
     history: {
-      title: 'Job History',
+      title: 'Job history',
       subtitle: 'Singly linked list of completed and failed jobs',
     },
   };
@@ -45,9 +45,9 @@
   ];
 
   const POLL_INTERVAL_MS = 3000;
-  const NODE_WIDTH = 100;
-  const LEVEL_HEIGHT = 96;
-  const NODE_HEIGHT = 58;
+  const NODE_WIDTH = 112;
+  const LEVEL_HEIGHT = 102;
+  const NODE_HEIGHT = 64;
 
   const state = {
     view: 'dashboard',
@@ -87,7 +87,7 @@
 
   function priorityPill(priority) {
     const value = num(priority);
-    return `<span class="priority-pill p${value}">${value}</span>`;
+    return `<span class="priority-pill p${value}">P${value}</span>`;
   }
 
   function isTypingInside(container) {
@@ -202,7 +202,8 @@
     const live = $('live-pill');
     if (live) {
       live.classList.toggle('paused', !state.autoRefresh);
-      live.innerHTML = `<span class="dot"></span>${state.autoRefresh ? 'live' : 'paused'}`;
+      live.setAttribute('aria-pressed', String(state.autoRefresh));
+      live.innerHTML = `<span class="dot" aria-hidden="true"></span><span>${state.autoRefresh ? 'LIVE' : 'PAUSED'}</span>`;
     }
   }
 
@@ -235,11 +236,11 @@
     setText('stat-completed', fmt(totals.completed));
     setText('stat-failed', fmt(totals.failed));
 
-    setText('stat-total-meta', `${fmt(registry.buckets)} buckets · load ${num(registry.loadFactor).toFixed(2)}`);
+    setText('stat-total-meta', `${fmt(registry.buckets)} buckets, load ${num(registry.loadFactor).toFixed(2)}`);
     setText('stat-incoming-meta', `capacity ${fmt(data.queueCapacity)} slots`);
     setText('stat-scheduled-meta', `${fmt(data.heapSize)} nodes in heap`);
     setText('stat-running-meta', `${fmt(workers.available)} of ${fmt(workers.total)} workers idle`);
-    setText('pipeline-tick', `tick ${fmt(data.tick)}`);
+    setText('pipeline-tick', `Tick ${fmt(data.tick)}`);
     setText('workers-summary', `${fmt(workers.available)} / ${fmt(workers.total)} available`);
     setText('active-count', `${fmt(totals.running)} running`);
 
@@ -277,11 +278,13 @@
         const job = worker.job;
         return `
           <div class="wmini">
-            <span class="wmini-id">${escapeHtml(worker.workerID)}</span>
-            ${job ? statusBadge('RUNNING') : '<span class="badge status-completed">IDLE</span>'}
+            <div class="wmini-top">
+              <span class="wmini-id">${escapeHtml(worker.workerID)}</span>
+              ${job ? statusBadge('RUNNING') : '<span class="badge status-completed">IDLE</span>'}
+            </div>
             <span class="wmini-job">${
               job
-                ? `<strong>${escapeHtml(job.jobID)}</strong> · ${escapeHtml(job.description)} · p${escapeHtml(job.priority)} · ${fmt(job.remainingTime)}/${fmt(job.executionTime)} ticks left`
+                ? `<strong>${escapeHtml(job.jobID)}</strong> ${escapeHtml(job.description)} (P${escapeHtml(job.priority)}, ${fmt(job.remainingTime)}/${fmt(job.executionTime)} ticks left)`
                 : 'No job assigned'
             }</span>
           </div>`;
@@ -313,8 +316,7 @@
                   <strong>${escapeHtml(job.jobID)}</strong>
                   ${statusBadge(job.status)}
                   ${priorityPill(job.priority)}
-                  <span>on ${escapeHtml(entry.workerID)}</span>
-                  <span>·</span>
+                  <span class="muted">on ${escapeHtml(entry.workerID)}:</span>
                   <span>${escapeHtml(job.description)}</span>
                 </div>
                 <div class="progress"><span style="width:${num(job.progress)}%"></span></div>
@@ -335,29 +337,52 @@
         <tr>
           <td><span class="job-id">${escapeHtml(job.jobID)}</span><span class="sub">${escapeHtml(job.userID)}</span></td>
           <td><span class="desc">${escapeHtml(job.description)}</span></td>
-          <td>${priorityPill(job.priority)}</td>
+          <td class="num">${priorityPill(job.priority)}</td>
           <td>${statusBadge(job.status)}</td>
-          <td class="nowrap">#${fmt(job.submissionSequence)}</td>
+          <td class="num nowrap">#${fmt(job.submissionSequence)}</td>
         </tr>`
       )
       .join('');
     emptyState('recent-empty', recent.length === 0);
+
+    // pipeline quick actions
+    const dashTransfer = $('dash-transfer-btn');
+    const dashSchedule = $('dash-schedule-btn');
+    const dashTick = $('dash-tick-btn');
+    if (dashTransfer) dashTransfer.disabled = num(totals.incoming) === 0;
+    if (dashSchedule) dashSchedule.disabled = num(totals.scheduled) === 0 || num(workers.available) === 0;
+    if (dashTick) dashTick.disabled = num(totals.running) === 0;
   }
 
   function renderQueue(data) {
     const jobs = (data && data.jobs) || [];
+    const chain = $('queue-chain');
+    if (chain) {
+      chain.innerHTML = jobs.length
+        ? [
+            '<span class="chain-anchor">FRONT</span>',
+            ...jobs.map(
+              (job) =>
+                `<span class="chain-arrow">→</span><span class="chain-node"><strong>${escapeHtml(
+                  job.jobID
+                )}</strong><small>P${num(job.priority)}</small></span>`
+            ),
+            '<span class="chain-arrow">→</span><span class="chain-anchor">REAR</span>',
+          ].join('')
+        : '';
+    }
     const body = $('queue-body');
     if (!isTypingInside(body)) {
       body.innerHTML = jobs
         .map(
           (job) => `
           <tr>
-            <td class="col-pos">${fmt(job.position)}</td>
+            <td class="col-pos num">${fmt(job.position)}</td>
             <td><span class="job-id">${escapeHtml(job.jobID)}</span><span class="sub">bucket ${fmt(job.hashBucket)}</span></td>
             <td>${escapeHtml(job.userID)}</td>
             <td><span class="desc">${escapeHtml(job.description)}</span></td>
-            <td>${priorityPill(job.priority)}</td>
-            <td class="nowrap">#${fmt(job.submissionSequence)}</td>
+            <td class="num">${priorityPill(job.priority)}</td>
+            <td class="num nowrap">#${fmt(job.submissionSequence)}</td>
             <td>${statusBadge(job.status)}</td>
           </tr>`
         )
@@ -366,7 +391,7 @@
     emptyState('queue-empty', jobs.length === 0);
 
     if (data) {
-      $('queue-meta').textContent = `circular FIFO buffer · ${fmt(data.size)} / ${fmt(data.capacity)} slots`;
+      $('queue-meta').textContent = `circular FIFO buffer (${fmt(data.size)} / ${fmt(data.capacity)} slots)`;
       $('queue-display').textContent = data.display || '';
     }
 
@@ -388,13 +413,13 @@
         .map(
           (node) => `
           <tr class="${node.isMax ? 'highlight' : ''}">
-            <td class="col-pos">${fmt(node.index)}</td>
+            <td class="col-pos num">${fmt(node.index)}</td>
             <td>
               <span class="job-id">${escapeHtml(node.jobID)}</span>
               <span class="sub">${escapeHtml(node.description)}</span>
             </td>
-            <td>${priorityPill(node.priority)}</td>
-            <td class="nowrap">#${fmt(node.submissionSequence)}</td>
+            <td class="num">${priorityPill(node.priority)}</td>
+            <td class="num nowrap">#${fmt(node.submissionSequence)}</td>
             <td>${statusBadge(node.status)}</td>
             <td class="col-actions">
               <span class="inline-update">
@@ -412,7 +437,7 @@
     emptyState('heap-empty', heap.length === 0);
     emptyState('order-empty', (data.order || []).length === 0);
 
-    $('heap-meta').textContent = `max heap · ${fmt(data.size)} job${data.size === 1 ? '' : 's'} · root is ${
+    $('heap-meta').textContent = `max heap, ${fmt(data.size)} job${data.size === 1 ? '' : 's'}, root is ${
       data.max ? data.max.jobID : '—'
     }`;
 
@@ -421,7 +446,7 @@
         (job) => `
         <li>
           <span class="rank">${fmt(job.rank)}</span>
-          <span><strong>${escapeHtml(job.jobID)}</strong> · <span class="order-desc">${escapeHtml(
+          <span><strong>${escapeHtml(job.jobID)}</strong> <span class="order-desc">${escapeHtml(
             job.description
           )}</span></span>
           ${priorityPill(job.priority)}
@@ -433,7 +458,7 @@
     schedule.disabled = data.size === 0 || data.availableWorkers === 0;
     schedule.title =
       data.size === 0
-        ? 'The heap is empty — transfer incoming jobs first'
+        ? 'The heap is empty: transfer incoming jobs first'
         : data.availableWorkers === 0
         ? 'All workers are busy'
         : 'Extract the maximum priority job and assign it to a worker';
@@ -499,11 +524,12 @@
     nodesLayer.innerHTML = heap
       .map((job, index) => {
         const pos = positions[index];
-        const title = `${job.jobID} · priority ${job.priority} · submitted #${job.submissionSequence}`;
-        return `<div class="heap-node${index === 0 ? ' root' : ''}" title="${escapeHtml(title)}"
+        const isRoot = index === 0;
+        const title = `${job.jobID}, priority ${job.priority}, submitted #${job.submissionSequence}${isRoot ? ' (root max)' : ''}`;
+        return `<div class="heap-node${isRoot ? ' root' : ''}" title="${escapeHtml(title)}"
                      style="left:${pos.x.toFixed(1)}px; top:${pos.y.toFixed(1)}px">
-                  <span class="hn-id">${escapeHtml(job.jobID)}</span>
-                  <span class="hn-prio">priority <b>${num(job.priority)}</b> · #${fmt(job.submissionSequence)}</span>
+                  <span class="hn-id">${escapeHtml(job.jobID)}${isRoot ? ' (MAX)' : ''}</span>
+                  <span class="hn-prio">P<b>${num(job.priority)}</b> #${fmt(job.submissionSequence)}</span>
                 </div>`;
       })
       .join('');
@@ -529,7 +555,7 @@
                 <span class="badge status-completed">AVAILABLE</span>
               </header>
               <div class="worker-body">
-                <div class="idle-note">Idle — ready to accept the next scheduled job.</div>
+                <div class="idle-note">Idle: ready to accept the next scheduled job.</div>
               </div>
             </article>`;
         }
@@ -566,6 +592,40 @@
 
   function renderRegistry() {
     const jobs = (state.registry && state.registry.jobs) || [];
+    const buckets = (state.registry && state.registry.buckets) || [];
+    const stats = (state.registry && state.registry.registry) || {};
+    const bucketStats = $('bucket-stats');
+    if (bucketStats) {
+      bucketStats.textContent = `${fmt(stats.collisions)} collision${
+        num(stats.collisions) === 1 ? '' : 's'
+      }, load ${num(stats.loadFactor).toFixed(2)}`;
+    }
+    const bucketGrid = $('bucket-grid');
+    if (bucketGrid) {
+      bucketGrid.innerHTML = buckets
+        .map((bucket) => {
+          const items = bucket.jobs || [];
+          const hasCollision = items.length > 1;
+          const chainHtml = items.length
+            ? items
+                .map(
+                  (item) =>
+                    `<span class="chain-arrow">→</span><span class="bucket-item status-${String(
+                      item.status || ''
+                    ).toLowerCase()}"><strong>${escapeHtml(item.jobID)}</strong><small>P${num(
+                      item.priority
+                    )}</small></span>`
+                )
+                .join('')
+            : '<span class="bucket-empty">null</span>';
+          return `
+            <div class="bucket-row${hasCollision ? ' collision' : ''}${items.length === 0 ? ' empty' : ''}">
+              <span class="bucket-idx">[${fmt(bucket.index)}]${hasCollision ? ` ×${items.length}` : ''}</span>
+              <div class="bucket-chain">${chainHtml}</div>
+            </div>`;
+        })
+        .join('');
+    }
     const body = $('registry-body');
     if (!isTypingInside(body)) {
       body.innerHTML = jobs
@@ -575,9 +635,9 @@
             <td><span class="job-id">${escapeHtml(job.jobID)}</span><span class="sub">#${fmt(job.submissionSequence)}</span></td>
             <td>${escapeHtml(job.userID)}</td>
             <td><span class="desc">${escapeHtml(job.description)}</span></td>
-            <td>${priorityPill(job.priority)}</td>
-            <td class="nowrap">${fmt(job.executionTime)} / ${fmt(job.remainingTime)}</td>
-            <td class="nowrap">${fmt(job.hashBucket)}</td>
+            <td class="num">${priorityPill(job.priority)}</td>
+            <td class="num nowrap">${fmt(job.executionTime)} / ${fmt(job.remainingTime)}</td>
+            <td class="num nowrap">${fmt(job.hashBucket)}</td>
             <td>${statusBadge(job.status)}</td>
           </tr>`
         )
@@ -592,17 +652,35 @@
     const jobs = data.jobs || [];
     $('history-completed').textContent = fmt(data.completed);
     $('history-failed').textContent = fmt(data.failed);
-    $('history-meta').textContent = `singly linked list · ${fmt(data.size)} node(s) · O(1) append`;
+    $('history-meta').textContent = `singly linked list, ${fmt(data.size)} node(s), O(1) append`;
+
+    const historyChain = $('history-chain');
+    if (historyChain) {
+      historyChain.innerHTML = jobs.length
+        ? [
+            '<span class="chain-anchor">HEAD</span>',
+            ...jobs.map(
+              (job) =>
+                `<span class="chain-arrow">→</span><span class="chain-node status-${String(
+                  job.status || ''
+                ).toLowerCase()}"><strong>${escapeHtml(job.jobID)}</strong><small>${escapeHtml(
+                  job.status
+                )}</small></span>`
+            ),
+            '<span class="chain-arrow">→</span><span class="chain-anchor">TAIL (NULL)</span>',
+          ].join('')
+        : '';
+    }
 
     $('history-body').innerHTML = jobs
       .map(
         (job) => `
         <tr class="finished-${String(job.status).toLowerCase()}">
-          <td class="col-pos">${fmt(job.position)}</td>
+          <td class="col-pos num">${fmt(job.position)}</td>
           <td><span class="job-id">${escapeHtml(job.jobID)}</span><span class="sub">${escapeHtml(job.userID)}</span></td>
           <td><span class="desc">${escapeHtml(job.description)}</span></td>
-          <td>${priorityPill(job.priority)}</td>
-          <td class="nowrap">${fmt(job.executionTime)} ticks</td>
+          <td class="num">${priorityPill(job.priority)}</td>
+          <td class="num nowrap">${fmt(job.executionTime)} ticks</td>
           <td>${statusBadge(job.status)}</td>
         </tr>`
       )
@@ -712,7 +790,7 @@
       toast('Sample jobs loaded', `${created} job(s) submitted through POST /api/jobs.`, 'success');
     }
     if (skipped.length > 0) {
-      toast('Some samples were rejected', skipped.join(' · '), 'error', 7000);
+      toast('Some samples were rejected', skipped.join('; '), 'error', 7000);
     }
   }
 
@@ -726,6 +804,7 @@
       notifyError(error, 'Transfer failed');
     } finally {
       renderQueue(state.queue);
+      renderDashboard(state.dashboard);
     }
   }
 
@@ -740,6 +819,7 @@
       await refresh({ silent: true });
     } finally {
       renderScheduler(state.scheduler);
+      renderDashboard(state.dashboard);
     }
   }
 
@@ -754,6 +834,7 @@
       notifyError(error, 'Tick failed');
     } finally {
       renderWorkers(state.workers);
+      renderDashboard(state.dashboard);
     }
   }
 
@@ -786,6 +867,33 @@
     }
   }
 
+  async function loadDemoScenario(button) {
+    if (button) button.disabled = true;
+    try {
+      const data = await API.loadDemo();
+      toast('Demo scenario loaded', data.message, 'success');
+      await refresh();
+    } catch (error) {
+      notifyError(error, 'Could not load demo scenario');
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  async function resetSimulation(button) {
+    if (button) button.disabled = true;
+    try {
+      const data = await API.reset();
+      $('search-result').innerHTML = '';
+      toast('Simulation reset', data.message, 'info');
+      await refresh();
+    } catch (error) {
+      notifyError(error, 'Could not reset simulation');
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
   async function searchJob(event) {
     if (event) event.preventDefault();
     const input = $('search-input');
@@ -806,6 +914,28 @@
 
   /* --------------------------------- events ------------------------------ */
 
+  function syncThemeUI() {
+    const theme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+    const button = $('theme-toggle');
+    const label = $('theme-label');
+    if (button) button.setAttribute('aria-pressed', String(theme === 'light'));
+    if (label) label.textContent = theme === 'light' ? 'Control room' : 'Flight strip';
+  }
+
+  function toggleTheme() {
+    const root = document.documentElement;
+    const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    root.classList.add('theme-switching');
+    root.setAttribute('data-theme', next);
+    try {
+      localStorage.setItem('cloudflow-theme', next);
+    } catch (_) {}
+    syncThemeUI();
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => root.classList.remove('theme-switching'));
+    });
+  }
+
   function bindEvents() {
     $('nav').addEventListener('click', (event) => {
       const button = event.target.closest('.nav-item');
@@ -816,7 +946,14 @@
       button.addEventListener('click', () => setView(button.dataset.nav));
     });
 
+    const themeToggle = $('theme-toggle');
+    if (themeToggle) themeToggle.addEventListener('click', toggleTheme);
     $('refresh-btn').addEventListener('click', () => refresh());
+    $('demo-btn').addEventListener('click', (event) => loadDemoScenario(event.currentTarget));
+    $('reset-sim-btn').addEventListener('click', (event) => resetSimulation(event.currentTarget));
+    $('dash-transfer-btn').addEventListener('click', (event) => transferQueue(event.currentTarget));
+    $('dash-schedule-btn').addEventListener('click', (event) => scheduleNext(event.currentTarget));
+    $('dash-tick-btn').addEventListener('click', (event) => advanceTick(event.currentTarget));
     $('live-pill').addEventListener('click', () => {
       state.autoRefresh = !state.autoRefresh;
       renderServerState();
@@ -881,6 +1018,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
+    syncThemeUI();
     bindEvents();
     await refresh({ silent: true });
     schedulePoll();

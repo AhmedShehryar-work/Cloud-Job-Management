@@ -288,7 +288,8 @@ void testHashTableCollisionHandling() {
 void testHashTableHashFunction() {
     g_currentTest = "hash table hash function";
     HashTable table(17);
-    for (const std::string& key : {"J101", "J102", "abc", "", "device-42"}) {
+    for (const char* rawKey : {"J101", "J102", "abc", "", "device-42"}) {
+        const std::string key(rawKey);
         const std::size_t bucket = table.hashFunction(key);
         CHECK(bucket < static_cast<std::size_t>(table.bucketCount()));
         CHECK_EQ(table.hashFunction(key), bucket);  // deterministic
@@ -643,6 +644,35 @@ void testManagerHistoryOrder() {
     CHECK_EQ(manager.countByStatus(JobStatus::SCHEDULED), 0);
 }
 
+void testManagerResetAndDemoScenario() {
+    g_currentTest = "manager reset and demo scenario";
+    CloudFlowManager manager;
+    manager.loadDemoScenario();
+
+    CHECK_EQ(manager.totalJobs(), 10);
+    CHECK_EQ(manager.queue().size(), 2);
+    CHECK_EQ(manager.heap().size(), 4);
+    CHECK_EQ(manager.history().size(), 2);
+    CHECK_EQ(manager.countByStatus(JobStatus::RUNNING), 2);
+    CHECK_EQ(manager.availableWorkerCount(), 1);
+    CHECK_EQ(manager.countByStatus(JobStatus::COMPLETED), 1);
+    CHECK_EQ(manager.countByStatus(JobStatus::FAILED), 1);
+
+    manager.reset();
+    CHECK_EQ(manager.totalJobs(), 0);
+    CHECK_EQ(manager.queue().size(), 0);
+    CHECK_EQ(manager.heap().size(), 0);
+    CHECK_EQ(manager.history().size(), 0);
+    CHECK_EQ(manager.availableWorkerCount(), 3);
+    CHECK_EQ(manager.tickCount(), 0);
+    CHECK(manager.findJob("J101") == nullptr);
+
+    // Manager remains fully usable after reset.
+    CHECK(manager.submitJob("J101", "u1", "Fresh start", 5, 2, nullptr).ok);
+    CHECK_EQ(manager.totalJobs(), 1);
+    CHECK_EQ(manager.queue().size(), 1);
+}
+
 }  // namespace
 
 int main() {
@@ -667,6 +697,7 @@ int main() {
     testManagerPriorityUpdate();
     testManagerFullPipeline();
     testManagerHistoryOrder();
+    testManagerResetAndDemoScenario();
 
     std::cout << "\n" << (g_checks - g_failures) << "/" << g_checks << " checks passed\n";
     if (g_failures > 0) {

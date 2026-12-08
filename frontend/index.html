@@ -1,102 +1,116 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CloudFlow — Cloud Job Scheduler</title>
+  <title>CloudFlow: Dispatch &amp; Scheduler Console</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" />
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem('cloudflow-theme');
+        const theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (_) {}
+    })();
+  </script>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
   <div class="app">
     <!-- ============================ SIDEBAR ============================ -->
-    <aside class="sidebar">
+    <aside class="sidebar" aria-label="Primary navigation">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-               stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17.5 19a4.5 4.5 0 0 0 .5-8.97A6 6 0 0 0 6.2 10.4A3.8 3.8 0 0 0 7 19h10.5Z" />
-            <path d="M9.5 14.5 12 12l2.5 2.5" />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="square" stroke-linejoin="miter">
+            <path d="M5 17h14" />
+            <path d="M6 12l6-6 6 6" />
+            <rect x="10.5" y="10.5" width="3" height="3" fill="currentColor" stroke="none" />
           </svg>
         </span>
         <span class="brand-text">
           <strong>CloudFlow</strong>
-          <small>job scheduler</small>
+          <small>Dispatch console</small>
         </span>
       </div>
 
       <nav class="nav" id="nav">
-        <button class="nav-item active" data-view="dashboard">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-               stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="9" rx="1.5" />
-            <rect x="14" y="3" width="7" height="5" rx="1.5" />
-            <rect x="14" y="12" width="7" height="9" rx="1.5" />
-            <rect x="3" y="16" width="7" height="5" rx="1.5" />
+        <button class="nav-item active" data-view="dashboard" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <rect x="3" y="3" width="8" height="9" />
+            <rect x="13" y="3" width="8" height="5" />
+            <rect x="13" y="10" width="8" height="11" />
+            <rect x="3" y="14" width="8" height="7" />
           </svg>
-          <span>Dashboard</span>
+          <span class="nav-label">Dashboard</span>
         </button>
-        <button class="nav-item" data-view="submit">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-               stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="9" />
+        <button class="nav-item" data-view="submit" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" />
             <path d="M12 8v8M8 12h8" />
           </svg>
-          <span>Submit Job</span>
+          <span class="nav-label">Submit job</span>
         </button>
-        <button class="nav-item" data-view="queue">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-               stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 7h16M4 12h16M4 17h10" />
+        <button class="nav-item" data-view="queue" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h10" />
           </svg>
-          <span>Incoming Queue</span>
+          <span class="nav-label">Incoming queue</span>
           <em class="nav-badge" id="nav-badge-queue">0</em>
         </button>
-        <button class="nav-item" data-view="scheduler">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-               stroke-linecap="round" stroke-linejoin="round">
+        <button class="nav-item" data-view="scheduler" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
             <path d="M12 4v16" />
-            <path d="M12 8 6 14v-3M12 8l6 6v-3" />
-            <circle cx="12" cy="4" r="1.6" />
+            <path d="M6 12l6-6 6 6" />
+            <path d="M5 19h14" />
           </svg>
-          <span>Priority Scheduler</span>
+          <span class="nav-label">Priority scheduler</span>
           <em class="nav-badge" id="nav-badge-scheduler">0</em>
         </button>
-        <button class="nav-item" data-view="workers">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-               stroke-linecap="round" stroke-linejoin="round">
-            <rect x="7" y="7" width="10" height="10" rx="2" />
-            <path d="M4 10v4M20 10v4M10 4h4M10 20h4" />
+        <button class="nav-item" data-view="workers" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <rect x="6" y="6" width="12" height="12" />
+            <path d="M3 10v4M21 10v4M10 3h4M10 21h4" />
           </svg>
-          <span>Workers</span>
+          <span class="nav-label">Workers</span>
           <em class="nav-badge" id="nav-badge-workers">0</em>
         </button>
-        <button class="nav-item" data-view="registry">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-               stroke-linecap="round" stroke-linejoin="round">
-            <ellipse cx="12" cy="6" rx="7" ry="3" />
-            <path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6" />
-            <path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" />
+        <button class="nav-item" data-view="registry" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="5" />
+            <rect x="4" y="10" width="16" height="5" />
+            <rect x="4" y="16" width="16" height="4" />
           </svg>
-          <span>Job Registry</span>
+          <span class="nav-label">Job registry</span>
         </button>
-        <button class="nav-item" data-view="history">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
-               stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 7v5l3.5 2" />
+        <button class="nav-item" data-view="history" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="16" />
+            <path d="M12 8v5l3 2" />
           </svg>
-          <span>Job History</span>
+          <span class="nav-label">Job history</span>
           <em class="nav-badge" id="nav-badge-history">0</em>
         </button>
       </nav>
 
       <footer class="sidebar-foot">
         <div class="server-state" id="server-state">
-          <span class="dot" id="server-dot"></span>
+          <span class="dot" aria-hidden="true"></span>
           <span id="server-label">connecting…</span>
         </div>
-        <p class="muted tiny">C++17 · cpp-httplib · 4 hand written data structures</p>
+        <p class="muted tiny">C++17 HTTP/JSON engine</p>
       </footer>
     </aside>
 
@@ -108,15 +122,27 @@
           <p id="page-subtitle">Live state of the simulated cloud scheduler</p>
         </div>
         <div class="topbar-actions">
-          <span class="live-pill" id="live-pill"><span class="dot"></span>live</span>
+          <button class="live-pill" id="live-pill" type="button" aria-pressed="true" title="Toggle 3s auto-polling">
+            <span class="dot" aria-hidden="true"></span><span>LIVE</span>
+          </button>
+          <button class="btn ghost sm" id="theme-toggle" type="button" aria-pressed="false" title="Switch between Dark Control Room and Light Flight Strip">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                 stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" />
+            </svg>
+            <span id="theme-label">Flight strip</span>
+          </button>
+          <button class="btn ghost sm" id="demo-btn" type="button" title="Load a multi-stage demo across all data structures">Demo scenario</button>
           <button class="btn ghost sm" id="refresh-btn" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                 stroke-linecap="round" stroke-linejoin="round">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                 stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
               <path d="M20 11a8 8 0 1 0-2.6 6" />
               <path d="M20 4v7h-7" />
             </svg>
             Refresh
           </button>
+          <button class="btn tertiary sm" id="reset-sim-btn" type="button" title="Clear all jobs and reset tick counter">Reset</button>
         </div>
       </header>
 
@@ -124,137 +150,144 @@
 
       <!-- ------------------------------ DASHBOARD ------------------------------ -->
       <section class="view active" id="view-dashboard">
-        <div class="stat-grid">
-          <article class="stat-card accent-blue">
+        <div class="telemetry-strip" role="region" aria-label="Scheduler totals">
+          <div class="tcell tcell-primary">
             <span class="stat-label">Total jobs</span>
             <span class="stat-value" id="stat-total">0</span>
             <span class="stat-meta" id="stat-total-meta">registered in hash table</span>
-          </article>
-          <article class="stat-card accent-cyan">
+          </div>
+          <div class="tcell">
             <span class="stat-label">Incoming</span>
             <span class="stat-value" id="stat-incoming">0</span>
             <span class="stat-meta" id="stat-incoming-meta">in FIFO queue</span>
-          </article>
-          <article class="stat-card accent-violet">
+          </div>
+          <div class="tcell">
             <span class="stat-label">Scheduled</span>
             <span class="stat-value" id="stat-scheduled">0</span>
             <span class="stat-meta" id="stat-scheduled-meta">inside max heap</span>
-          </article>
-          <article class="stat-card accent-amber">
+          </div>
+          <div class="tcell tcell-accent">
             <span class="stat-label">Running</span>
             <span class="stat-value" id="stat-running">0</span>
             <span class="stat-meta" id="stat-running-meta">assigned to workers</span>
-          </article>
-          <article class="stat-card accent-green">
+          </div>
+          <div class="tcell">
             <span class="stat-label">Completed</span>
             <span class="stat-value" id="stat-completed">0</span>
             <span class="stat-meta">moved to history</span>
-          </article>
-          <article class="stat-card accent-red">
+          </div>
+          <div class="tcell">
             <span class="stat-label">Failed</span>
             <span class="stat-value" id="stat-failed">0</span>
             <span class="stat-meta">moved to history</span>
-          </article>
-        </div>
-
-        <div class="grid grid-2">
-          <article class="card">
-            <header class="card-head">
-              <h2>Processing pipeline</h2>
-              <span class="muted" id="pipeline-tick">tick 0</span>
-            </header>
-            <div class="pipeline" id="pipeline"></div>
-          </article>
-
-          <article class="card">
-            <header class="card-head">
-              <h2>Priority distribution</h2>
-              <span class="muted">priority 10 → 1</span>
-            </header>
-            <div class="priority-chart" id="priority-chart"></div>
-          </article>
-        </div>
-
-        <div class="grid grid-2">
-          <article class="card">
-            <header class="card-head">
-              <h2>Worker availability</h2>
-              <span class="muted" id="workers-summary">0 / 3 available</span>
-            </header>
-            <div class="worker-mini" id="worker-mini"></div>
-          </article>
-
-          <article class="card">
-            <header class="card-head">
-              <h2>Registry · hash table</h2>
-              <span class="muted">separate chaining</span>
-            </header>
-            <dl class="kv" id="registry-stats"></dl>
-          </article>
-        </div>
-
-        <article class="card">
-          <header class="card-head">
-            <h2>Active execution</h2>
-            <span class="muted" id="active-count">0 running</span>
-          </header>
-          <div class="active-list" id="active-list"></div>
-        </article>
-
-        <article class="card">
-          <header class="card-head">
-            <h2>Recent jobs</h2>
-            <button class="btn ghost sm" data-nav="registry" type="button">Open registry</button>
-          </header>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Job</th><th>Description</th><th>Priority</th>
-                  <th>Status</th><th>Submitted</th>
-                </tr>
-              </thead>
-              <tbody id="recent-body"></tbody>
-            </table>
           </div>
-          <div class="empty-state" id="recent-empty">No jobs yet. Submit a job or load the sample set.</div>
-        </article>
+        </div>
+
+        <div class="dash-deck">
+          <div class="dash-primary">
+            <article class="panel">
+              <header class="panel-head">
+                <h2>Processing pipeline</h2>
+                <span class="mono-tag" id="pipeline-tick">TICK 0</span>
+              </header>
+              <div class="pipeline" id="pipeline"></div>
+              <footer class="panel-foot pipeline-actions">
+                <button class="btn ghost sm" id="dash-transfer-btn" type="button">Transfer queue</button>
+                <button class="btn ghost sm" id="dash-schedule-btn" type="button">Schedule next</button>
+                <button class="btn primary sm" id="dash-tick-btn" type="button">Advance tick</button>
+              </footer>
+            </article>
+
+            <article class="panel">
+              <header class="panel-head">
+                <h2>Active execution</h2>
+                <span class="muted mono-tag" id="active-count">0 running</span>
+              </header>
+              <div class="active-list" id="active-list"></div>
+            </article>
+
+            <article class="panel">
+              <header class="panel-head">
+                <h2>Recent jobs</h2>
+                <button class="btn ghost sm" data-nav="registry" type="button">Open registry</button>
+              </header>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Job</th><th>Description</th><th class="num">Priority</th>
+                      <th>Status</th><th class="num">Submitted</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recent-body"></tbody>
+                </table>
+              </div>
+              <div class="empty-state" id="recent-empty">No jobs yet. Submit a job or load the demo scenario to populate the pipeline.</div>
+            </article>
+          </div>
+
+          <div class="dash-rail">
+            <article class="panel">
+              <header class="panel-head">
+                <h2>Worker slots</h2>
+                <span class="muted mono-tag" id="workers-summary">0 / 3 available</span>
+              </header>
+              <div class="worker-mini" id="worker-mini"></div>
+            </article>
+
+            <article class="panel">
+              <header class="panel-head">
+                <h2>Priority distribution</h2>
+                <span class="muted mono-tag">10 → 1</span>
+              </header>
+              <div class="priority-chart" id="priority-chart"></div>
+            </article>
+
+            <article class="panel">
+              <header class="panel-head">
+                <h2>Registry hash table</h2>
+                <span class="muted mono-tag">17 buckets</span>
+              </header>
+              <dl class="kv" id="registry-stats"></dl>
+            </article>
+          </div>
+        </div>
       </section>
 
       <!-- ------------------------------- SUBMIT -------------------------------- -->
       <section class="view" id="view-submit">
         <div class="grid grid-form">
-          <article class="card">
-            <header class="card-head">
+          <article class="panel">
+            <header class="panel-head">
               <h2>Submit a job</h2>
-              <span class="muted">validated by the C++ backend</span>
+              <span class="muted mono-tag">POST /api/jobs</span>
             </header>
             <form class="form" id="submit-form" autocomplete="off">
               <div class="field-row">
-                <label class="field">
+                <label class="field" for="job-id">
                   <span>Job ID</span>
                   <input id="job-id" name="jobID" placeholder="J106" maxlength="32" required />
                   <small>Unique. Letters, digits, <code>-</code> <code>_</code> <code>.</code> <code>:</code></small>
                 </label>
-                <label class="field">
+                <label class="field" for="user-id">
                   <span>User ID</span>
                   <input id="user-id" name="userID" placeholder="user-7" maxlength="32" required />
                 </label>
               </div>
 
-              <label class="field">
+              <label class="field" for="description">
                 <span>Description</span>
                 <input id="description" name="description" placeholder="Batch image processing"
                        maxlength="120" required />
               </label>
 
               <div class="field-row">
-                <label class="field">
-                  <span>Priority <b id="priority-value">5</b></span>
+                <label class="field" for="priority">
+                  <span>Priority <b class="mono" id="priority-value">5</b></span>
                   <input id="priority" name="priority" type="range" min="1" max="10" step="1" value="5" />
-                  <div class="range-scale"><span>1 · lowest</span><span>10 · highest</span></div>
+                  <div class="range-scale"><span>1 (lowest)</span><span>10 (highest)</span></div>
                 </label>
-                <label class="field">
+                <label class="field" for="execution-time">
                   <span>Execution time (ticks)</span>
                   <input id="execution-time" name="executionTime" type="number" min="1" max="60"
                          value="3" required />
@@ -265,32 +298,33 @@
               <div class="form-actions">
                 <button class="btn primary" type="submit" id="submit-btn">Submit job</button>
                 <button class="btn ghost" type="button" id="sample-btn">Load sample jobs</button>
-                <button class="btn ghost" type="button" id="reset-btn">Reset form</button>
+                <button class="btn tertiary" type="button" id="reset-btn">Clear fields</button>
               </div>
-              <div class="feedback" id="submit-feedback"></div>
+              <div class="feedback" id="submit-feedback" role="status" aria-live="polite"></div>
             </form>
           </article>
 
-          <article class="card">
-            <header class="card-head">
-              <h2>What happens next</h2>
+          <article class="panel">
+            <header class="panel-head">
+              <h2>Pipeline sequence</h2>
+              <span class="muted mono-tag">7 stages</span>
             </header>
             <ol class="steps">
-              <li><strong>Validate</strong> — the backend checks fields, ranges and duplicate IDs.</li>
-              <li><strong>Register</strong> — the job is inserted into the hash table (unique owner).</li>
-              <li><strong>Enqueue</strong> — a non-owning pointer enters the circular FIFO queue.</li>
-              <li><strong>Transfer</strong> — you move queued jobs into the max heap scheduler.</li>
-              <li><strong>Schedule</strong> — extractMax assigns the job to a free worker.</li>
-              <li><strong>Execute</strong> — ticks reduce the remaining time until completion or failure.</li>
-              <li><strong>Archive</strong> — finished jobs are appended to the history linked list.</li>
+              <li><strong>Validate:</strong> the backend checks fields, ranges, and duplicate IDs.</li>
+              <li><strong>Register:</strong> the job is inserted into the hash table (unique owner).</li>
+              <li><strong>Enqueue:</strong> a non-owning pointer enters the circular FIFO queue.</li>
+              <li><strong>Transfer:</strong> queued jobs move into the max heap scheduler.</li>
+              <li><strong>Schedule:</strong> extractMax assigns the job to a free worker.</li>
+              <li><strong>Execute:</strong> ticks reduce the remaining time until completion or failure.</li>
+              <li><strong>Archive:</strong> finished jobs append to the history linked list.</li>
             </ol>
             <div class="hint-box">
-              <strong>Sample data</strong>
-              <p>J101 Image Processing · p3 · 3 ticks<br />
-                 J102 Database Backup · p9 · 2 ticks<br />
-                 J103 Video Rendering · p5 · 4 ticks<br />
-                 J104 AI Inference · p10 · 1 tick</p>
-              <p class="muted tiny">Sample jobs go through the normal POST /api/jobs endpoint — never injected directly.</p>
+              <strong>Sample batch</strong>
+              <p class="mono tiny">J101 Image Processing (P3, 3 ticks)<br />
+                 J102 Database Backup (P9, 2 ticks)<br />
+                 J103 Video Rendering (P5, 4 ticks)<br />
+                 J104 AI Inference (P10, 1 tick)</p>
+              <p class="muted tiny">Submitted through normal POST /api/jobs validation.</p>
             </div>
           </article>
         </div>
@@ -298,30 +332,31 @@
 
       <!-- ------------------------------- QUEUE -------------------------------- -->
       <section class="view" id="view-queue">
-        <article class="card">
-          <header class="card-head">
-            <div class="card-head-main">
+        <article class="panel">
+          <header class="panel-head">
+            <div class="panel-head-main">
               <h2>Incoming queue</h2>
-              <span class="muted" id="queue-meta">circular FIFO buffer</span>
+              <span class="muted mono-tag" id="queue-meta">circular FIFO buffer</span>
             </div>
             <button class="btn primary" id="transfer-btn" type="button">Transfer to scheduler</button>
           </header>
+          <div class="chain-strip" id="queue-chain"></div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th class="col-pos">#</th><th>Job</th><th>User</th><th>Description</th>
-                  <th>Priority</th><th>Submission</th><th>Status</th>
+                  <th class="col-pos num">#</th><th>Job</th><th>User</th><th>Description</th>
+                  <th class="num">Priority</th><th class="num">Submission</th><th>Status</th>
                 </tr>
               </thead>
               <tbody id="queue-body"></tbody>
             </table>
           </div>
           <div class="empty-state" id="queue-empty">
-            The incoming queue is empty. Submit a job to enqueue it.
+            Incoming queue is empty. Open Submit job to enqueue a new workload.
           </div>
-          <footer class="card-foot">
-            <span class="muted tiny" id="queue-display"></span>
+          <footer class="panel-foot">
+            <span class="muted tiny mono" id="queue-display"></span>
           </footer>
         </article>
       </section>
@@ -329,11 +364,11 @@
       <!-- ------------------------------ SCHEDULER ------------------------------ -->
       <section class="view" id="view-scheduler">
         <div class="grid grid-2">
-          <article class="card">
-            <header class="card-head">
-              <div class="card-head-main">
+          <article class="panel">
+            <header class="panel-head">
+              <div class="panel-head-main">
                 <h2>Heap array</h2>
-                <span class="muted" id="heap-meta">max heap · index 0 is the root</span>
+                <span class="muted mono-tag" id="heap-meta">max heap, index 0 is root</span>
               </div>
               <button class="btn primary" id="schedule-btn" type="button">Schedule next job</button>
             </header>
@@ -341,32 +376,32 @@
               <table>
                 <thead>
                   <tr>
-                    <th class="col-pos">Idx</th><th>Job</th><th>Priority</th>
-                    <th>Submission</th><th>Status</th><th class="col-actions">Update priority</th>
+                    <th class="col-pos num">Idx</th><th>Job</th><th class="num">Priority</th>
+                    <th class="num">Submission</th><th>Status</th><th class="col-actions">Update priority</th>
                   </tr>
                 </thead>
                 <tbody id="heap-body"></tbody>
               </table>
             </div>
             <div class="empty-state" id="heap-empty">
-              The scheduler is empty. Transfer incoming jobs into the max heap first.
+              Scheduler heap is empty. Transfer incoming jobs from the queue first.
             </div>
           </article>
 
-          <article class="card">
-            <header class="card-head">
+          <article class="panel">
+            <header class="panel-head">
               <h2>Scheduling order</h2>
-              <span class="muted">simulated extractMax()</span>
+              <span class="muted mono-tag">simulated extractMax()</span>
             </header>
             <ol class="order-list" id="order-list"></ol>
             <div class="empty-state" id="order-empty">No jobs waiting in the heap.</div>
           </article>
         </div>
 
-        <article class="card">
-          <header class="card-head">
-            <h2>Max heap tree</h2>
-            <span class="muted">rendered from the real backend array</span>
+        <article class="panel">
+          <header class="panel-head">
+            <h2>Max heap binary tree</h2>
+            <span class="muted mono-tag">live backend array</span>
           </header>
           <div class="heap-canvas" id="heap-canvas">
             <svg class="heap-edges" id="heap-edges" aria-hidden="true"></svg>
@@ -378,10 +413,10 @@
 
       <!-- ------------------------------- WORKERS ------------------------------- -->
       <section class="view" id="view-workers">
-        <article class="card worker-toolbar">
+        <article class="panel worker-toolbar">
           <div>
             <h2>Execution simulation</h2>
-            <p class="muted">Tick <span id="tick-value">0</span> · each tick consumes one unit from
+            <p class="muted">Tick <span class="mono" id="tick-value">0</span>: each tick consumes one unit from
               every running job. Finished jobs move to history automatically.</p>
           </div>
           <button class="btn primary" id="tick-btn" type="button">Advance execution tick</button>
@@ -391,67 +426,80 @@
 
       <!-- ------------------------------- REGISTRY ------------------------------ -->
       <section class="view" id="view-registry">
-        <article class="card">
-          <header class="card-head">
-            <div class="card-head-main">
-              <h2>Search by job ID</h2>
-              <span class="muted">resolved by the C++ hash table</span>
+        <article class="panel">
+          <header class="panel-head">
+            <div class="panel-head-main">
+              <h2>Lookup by job ID</h2>
+              <span class="muted mono-tag">O(1) average hash lookup</span>
             </div>
           </header>
           <form class="search-row" id="search-form" autocomplete="off">
+            <label class="search-label" for="search-input">Job ID</label>
             <input id="search-input" placeholder="e.g. J104" maxlength="32" />
-            <button class="btn primary" type="submit">Search</button>
+            <button class="btn primary" type="submit">Lookup</button>
             <button class="btn ghost" type="button" id="search-clear">Clear</button>
           </form>
           <div class="search-result" id="search-result"></div>
         </article>
 
-        <article class="card">
-          <header class="card-head">
+        <article class="panel">
+          <header class="panel-head">
+            <div class="panel-head-main">
+              <h2>Hash table buckets</h2>
+              <span class="muted mono-tag">djb2(jobID) mod 17, separate chaining</span>
+            </div>
+            <span class="chip mono" id="bucket-stats">0 collisions, load 0.00</span>
+          </header>
+          <div class="bucket-grid" id="bucket-grid"></div>
+        </article>
+
+        <article class="panel">
+          <header class="panel-head">
             <h2>All registered jobs</h2>
-            <span class="chip" id="registry-count">0 jobs</span>
+            <span class="chip mono" id="registry-count">0 jobs</span>
           </header>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Job</th><th>User</th><th>Description</th><th>Priority</th>
-                  <th>Exec / left</th><th>Bucket</th><th>Status</th>
+                  <th>Job</th><th>User</th><th>Description</th><th class="num">Priority</th>
+                  <th class="num">Exec / left</th><th class="num">Bucket</th><th>Status</th>
                 </tr>
               </thead>
               <tbody id="registry-body"></tbody>
             </table>
           </div>
-          <div class="empty-state" id="registry-empty">No jobs registered yet.</div>
+          <div class="empty-state" id="registry-empty">No jobs registered yet. Submit a job or load the demo scenario.</div>
         </article>
       </section>
 
       <!-- -------------------------------- HISTORY ------------------------------ -->
       <section class="view" id="view-history">
-        <div class="stat-grid stat-grid-2">
-          <article class="stat-card accent-green">
+        <div class="telemetry-strip telemetry-strip-2">
+          <div class="tcell">
             <span class="stat-label">Completed</span>
             <span class="stat-value" id="history-completed">0</span>
             <span class="stat-meta">appended as COMPLETED</span>
-          </article>
-          <article class="stat-card accent-red">
+          </div>
+          <div class="tcell">
             <span class="stat-label">Failed</span>
             <span class="stat-value" id="history-failed">0</span>
             <span class="stat-meta">appended as FAILED</span>
-          </article>
+          </div>
         </div>
 
-        <article class="card">
-          <header class="card-head">
+        <article class="panel">
+          <header class="panel-head">
             <h2>Job history</h2>
-            <span class="muted" id="history-meta">singly linked list · O(1) append</span>
+            <span class="muted mono-tag" id="history-meta">singly linked list, O(1) append</span>
           </header>
+          <div class="chain-strip" id="history-chain"></div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th class="col-pos">#</th><th>Job</th><th>Description</th><th>Priority</th>
-                  <th>Execution time</th><th>Final status</th>
+                  <th class="col-pos num">#</th><th>Job</th><th>Description</th><th class="num">Priority</th>
+                  <th class="num">Execution time</th><th>Final status</th>
                 </tr>
               </thead>
               <tbody id="history-body"></tbody>

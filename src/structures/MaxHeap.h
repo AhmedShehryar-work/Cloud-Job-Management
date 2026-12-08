@@ -28,6 +28,7 @@ public:
 
     bool isEmpty() const { return size_ == 0; }
     int size() const { return size_; }
+    void clear();
 
     // Linear scan for the job, then restores the heap property.
     // Returns false when the job is not in the heap.

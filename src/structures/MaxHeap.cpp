@@ -14,6 +14,13 @@ MaxHeap::~MaxHeap() {
     items_ = nullptr;
 }
 
+void MaxHeap::clear() {
+    for (int i = 0; i < size_; ++i) {
+        items_[i] = nullptr;
+    }
+    size_ = 0;
+}
+
 bool MaxHeap::higher(const Job* a, const Job* b) {
     if (a == nullptr) return false;
     if (b == nullptr) return true;

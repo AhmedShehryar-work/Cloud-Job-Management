@@ -5,6 +5,10 @@
 namespace cloudflow {
 
 JobHistory::~JobHistory() {
+    clear();
+}
+
+void JobHistory::clear() {
     // History nodes are owned, the jobs themselves are owned by the HashTable.
     Node* node = head_;
     while (node != nullptr) {

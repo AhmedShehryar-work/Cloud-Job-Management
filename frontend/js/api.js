@@ -69,5 +69,8 @@ const API = (() => {
     tick: () => post('/execution/tick'),
 
     history: () => request('/history'),
+
+    loadDemo: () => post('/demo'),
+    reset: () => post('/reset'),
   };
 })();

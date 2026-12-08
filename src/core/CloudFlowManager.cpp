@@ -234,6 +234,55 @@ TickOutcome CloudFlowManager::advanceTick() {
     return outcome;
 }
 
+void CloudFlowManager::reset() {
+    for (auto& worker : workers_) {
+        worker.release();
+    }
+    queue_.clear();
+    heap_.clear();
+    history_.clear();
+    registry_.clear();
+    sequenceCounter_ = 0;
+    tickCounter_ = 0;
+}
+
+void CloudFlowManager::loadDemoScenario() {
+    reset();
+
+    // Seed initial batch -> transfer -> schedule -> advance ticks so every
+    // data structure (history, workers, max heap, queue, hash table) is live.
+    submitJob("J101", "ops-team", "Log Compaction", 10, 1);
+    submitJob("J102", "ml-eng", "Model Checkpoint", 9, 2);
+    submitJob("J103", "data-eng", "ETL Nightly Sync", 8, 4);
+    submitJob("J104", "sec-ops", "TLS Cert Rotation", 7, 3);
+    transferIncomingToScheduler();
+
+    // Schedule top 3 (J101, J102, J103) onto W1, W2, W3.
+    scheduleNextJob();
+    scheduleNextJob();
+    scheduleNextJob();
+
+    // Fail J102 to populate FAILED history, then advance 1 tick so J101 completes
+    // and J103 moves to 25% progress, freeing W1 & W2.
+    failJob("J102");
+    advanceTick();
+
+    // Add more jobs to populate the Max Heap tree and leave 2 waiting in the FIFO queue.
+    // AUTH-3 and API-9 intentionally collide with J105 and J109 to demonstrate separate chaining.
+    submitJob("J105", "billing", "Invoice PDF Batch", 9, 3);
+    submitJob("AUTH-3", "sec-ops", "OAuth Key Audit", 6, 5);
+    submitJob("J107", "media-cdn", "Video Transcode 4K", 4, 4);
+    submitJob("J108", "search-idx", "Vector Re-index", 8, 2);
+    transferIncomingToScheduler();
+
+    // Put J105 onto W1 so 2 workers are busy (J105 on W1, J103 on W3) and W2 is idle.
+    scheduleNextJob();
+
+    // Enqueue 2 incoming jobs in the circular FIFO queue.
+    submitJob("J109", "devops", "Artifact Cleanup", 3, 2);
+    submitJob("API-9", "ml-eng", "Embedding Refresh", 7, 3);
+}
+
 Job* CloudFlowManager::findJob(const std::string& jobID) const {
     return registry_.search(jobID);
 }
