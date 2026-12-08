@@ -698,10 +698,47 @@ code,
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
 }
 
+/* ---------------------------- dashboard overview ------------------------- */
+.dash-overview-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: 0 2px;
+}
+
+.dash-total {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dash-total-value {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg);
+}
+
+.dash-total-label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-fg);
+}
+
+.dash-total-meta {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+
 /* ---------------------------- telemetry strip ---------------------------- */
 .telemetry-strip {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
@@ -754,6 +791,27 @@ code,
   line-height: 1.35;
 }
 
+.stat-inline-split {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-inline-split b {
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.stat-ok {
+  color: var(--color-success);
+}
+
+.stat-err {
+  color: var(--color-error);
+}
+
 /* ------------------------ asymmetric dashboard deck ---------------------- */
 .dash-deck {
   display: grid;
@@ -774,7 +832,7 @@ code,
 /* Flat, clickable stages directly inside the panel (no nested box) */
 .pipeline {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-2);
 }
 
@@ -868,12 +926,8 @@ code,
 .prow-track > span {
   display: block;
   height: 100%;
-  background: var(--color-info);
+  background: var(--color-accent);
   border-radius: var(--radius-pill);
-}
-
-.prow.hot .prow-track > span {
-  background: var(--color-warning);
 }
 
 .prow-count {
@@ -1162,13 +1216,6 @@ tbody tr.highlight {
   font-variant-numeric: tabular-nums;
   background: var(--color-surface-2);
   color: var(--color-fg);
-}
-
-.priority-pill.p8,
-.priority-pill.p9,
-.priority-pill.p10 {
-  background: var(--color-warning-soft);
-  color: var(--color-warning);
 }
 
 /* ------------------------------- empty states ---------------------------- */
@@ -1702,7 +1749,8 @@ input[type="range"] {
 }
 
 .bucket-row.collision {
-  background: var(--color-warning-soft);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border-strong);
 }
 
 .bucket-idx {
@@ -1716,7 +1764,7 @@ input[type="range"] {
 }
 
 .bucket-row.collision .bucket-idx {
-  color: var(--color-warning);
+  color: var(--color-fg);
 }
 
 .bucket-chain {
@@ -1846,15 +1894,6 @@ input[type="range"] {
 
 /* ------------------------------- responsive ------------------------------ */
 @media (max-width: 1180px) {
-  .telemetry-strip {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .tcell:nth-child(3) {
-    border-right: none;
-  }
-  .tcell:nth-child(-n+3) {
-    border-bottom: 1px solid var(--color-border);
-  }
   .dash-deck {
     grid-template-columns: 1fr;
   }
@@ -1909,9 +1948,6 @@ input[type="range"] {
   .pipeline {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .pipe-stage:last-child {
-    grid-column: 1 / -1;
-  }
   .telemetry-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1921,7 +1957,7 @@ input[type="range"] {
   .tcell:nth-child(even) {
     border-right: none;
   }
-  .tcell:nth-child(-n+4) {
+  .tcell:nth-child(-n+2) {
     border-bottom: 1px solid var(--color-border);
   }
   .search-row {

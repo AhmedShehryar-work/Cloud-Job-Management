@@ -162,12 +162,16 @@
           <div class="guide-actions" id="guide-actions"></div>
         </div>
 
-        <div class="telemetry-strip" role="region" aria-label="Job counts by stage">
-          <div class="tcell tcell-primary">
-            <span class="stat-label">Total jobs</span>
-            <span class="stat-value" id="stat-total">0</span>
-            <span class="stat-meta" id="stat-total-meta">Stored in the hash table</span>
+        <div class="dash-overview-bar" role="region" aria-label="Total jobs summary">
+          <div class="dash-total">
+            <strong class="dash-total-value" id="stat-total">0</strong>
+            <span class="dash-total-label">total jobs registered</span>
+            <span class="dash-total-meta" id="stat-total-meta">Stored in the hash table</span>
           </div>
+          <button class="btn tertiary sm" data-nav="registry" type="button">View all in registry</button>
+        </div>
+
+        <div class="telemetry-strip" role="region" aria-label="Job counts by stage">
           <div class="tcell">
             <span class="stat-label">Waiting in queue</span>
             <span class="stat-value" id="stat-incoming">0</span>
@@ -184,14 +188,12 @@
             <span class="stat-meta" id="stat-running-meta">Active on worker slots</span>
           </div>
           <div class="tcell">
-            <span class="stat-label">Completed</span>
-            <span class="stat-value" id="stat-completed">0</span>
-            <span class="stat-meta">Finished and archived</span>
-          </div>
-          <div class="tcell">
-            <span class="stat-label">Failed</span>
-            <span class="stat-value" id="stat-failed">0</span>
-            <span class="stat-meta">Stopped with an error</span>
+            <span class="stat-label">Finished</span>
+            <span class="stat-value" id="stat-finished">0</span>
+            <span class="stat-meta stat-inline-split">
+              <span class="stat-ok"><b id="stat-completed">0</b> completed</span>
+              <span class="stat-err"><b id="stat-failed">0</b> failed</span>
+            </span>
           </div>
         </div>
 
@@ -227,23 +229,23 @@
             <article class="panel">
               <header class="panel-head">
                 <div class="panel-head-main">
-                  <h2>Recent jobs</h2>
-                  <p class="panel-desc">Most recently submitted workloads and where they are right now.</p>
+                  <h2>Remaining jobs</h2>
+                  <p class="panel-desc">Jobs still waiting in the incoming queue or ranked in the priority heap.</p>
                 </div>
-                <button class="btn ghost sm" data-nav="registry" type="button">View all jobs</button>
+                <span class="chip mono" id="remaining-count">0 remaining</span>
               </header>
               <div class="table-wrap">
                 <table>
                   <thead>
                     <tr>
                       <th>Job</th><th>Description</th><th class="num">Priority</th>
-                      <th>Status</th><th class="num">Order</th>
+                      <th>Stage</th><th class="num">Arrival</th>
                     </tr>
                   </thead>
                   <tbody id="recent-body"></tbody>
                 </table>
               </div>
-              <div class="empty-state" id="recent-empty">No jobs have been submitted yet. Click <strong>Load demo</strong> above or open <strong>Submit a job</strong> to begin.</div>
+              <div class="empty-state" id="recent-empty">No jobs are waiting in the incoming queue or priority heap. Submit a job or click <strong>Load demo</strong> to add workloads.</div>
             </article>
           </div>
 

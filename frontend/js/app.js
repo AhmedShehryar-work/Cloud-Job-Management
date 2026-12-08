@@ -331,6 +331,7 @@
     setText('stat-incoming', fmt(totals.incoming));
     setText('stat-scheduled', fmt(totals.scheduled));
     setText('stat-running', fmt(totals.running));
+    setText('stat-finished', fmt(num(totals.completed) + num(totals.failed)));
     setText('stat-completed', fmt(totals.completed));
     setText('stat-failed', fmt(totals.failed));
 
@@ -342,21 +343,37 @@
     setText('workers-summary', `${fmt(workers.available)} / ${fmt(workers.total)} free`);
     setText('active-count', `${fmt(totals.running)} running`);
 
-    // Interactive pipeline stages
+    // Interactive pipeline stages (4 stages: Completed and Failed merged into Finished)
     const pipeline = data.pipeline || [];
-    const maxStage = Math.max(1, ...pipeline.map((stage) => num(stage.count)));
-    $('pipeline').innerHTML = pipeline
-      .map((stage) => {
-        const meta = STAGE_META[stage.stage] || { label: stage.stage, sub: '', view: 'dashboard' };
-        return `
-        <button class="pipe-stage" type="button" data-stage-view="${escapeHtml(meta.view)}"
-                title="Open ${escapeHtml(meta.label)}">
-          <span class="pipe-label">${escapeHtml(meta.label)}</span>
+    const stageCount = (name) => {
+      const found = pipeline.find((s) => s.stage === name);
+      return found ? num(found.count) : 0;
+    };
+    const completedCount = stageCount('Completed');
+    const failedCount = stageCount('Failed');
+    const mergedStages = [
+      { label: 'Waiting in queue', count: stageCount('Incoming'), sub: 'FIFO queue', view: 'queue' },
+      { label: 'In priority heap', count: stageCount('Scheduled'), sub: 'Max heap', view: 'scheduler' },
+      { label: 'Running now', count: stageCount('Running'), sub: 'Worker slots', view: 'workers' },
+      {
+        label: 'Finished',
+        count: completedCount + failedCount,
+        subHtml: `<span class="stat-ok">${fmt(completedCount)} ok</span> <span class="stat-err">${fmt(failedCount)} failed</span>`,
+        view: 'history',
+      },
+    ];
+    const maxStage = Math.max(1, ...mergedStages.map((s) => s.count));
+    $('pipeline').innerHTML = mergedStages
+      .map(
+        (stage) => `
+        <button class="pipe-stage" type="button" data-stage-view="${escapeHtml(stage.view)}"
+                title="Open ${escapeHtml(stage.label)}">
+          <span class="pipe-label">${escapeHtml(stage.label)}</span>
           <strong class="pipe-count">${fmt(stage.count)}</strong>
-          <span class="pipe-sub">${escapeHtml(meta.sub)}</span>
-          <span class="pipe-bar"><span style="width:${Math.round((num(stage.count) / maxStage) * 100)}%"></span></span>
-        </button>`;
-      })
+          <span class="pipe-sub">${stage.subHtml || escapeHtml(stage.sub)}</span>
+          <span class="pipe-bar"><span style="width:${Math.round((stage.count / maxStage) * 100)}%"></span></span>
+        </button>`
+      )
       .join('');
 
     // Priority distribution
@@ -430,21 +447,33 @@
           .join('')
       : '<div class="empty-state show">No jobs are running right now. Assign the top job from the priority heap to start a worker.</div>';
 
-    // Recent jobs
-    const recent = data.recentJobs || [];
-    $('recent-body').innerHTML = recent
+    // Remaining jobs (priority heap in dispatch order, followed by incoming FIFO queue)
+    const heapById = new Map(((state.scheduler && state.scheduler.heap) || []).map((job) => [job.jobID, job]));
+    const scheduledRemaining = ((state.scheduler && state.scheduler.order) || []).map((entry) => ({
+      ...(heapById.get(entry.jobID) || entry),
+      _stageStatus: 'SCHEDULED',
+      _stageLabel: 'In heap',
+    }));
+    const waitingRemaining = ((state.queue && state.queue.jobs) || []).map((job) => ({
+      ...job,
+      _stageStatus: 'WAITING',
+      _stageLabel: 'In queue',
+    }));
+    const remaining = [...scheduledRemaining, ...waitingRemaining];
+    setText('remaining-count', `${fmt(remaining.length)} remaining`);
+    $('recent-body').innerHTML = remaining
       .map(
         (job) => `
         <tr>
           <td><span class="job-id">${escapeHtml(job.jobID)}</span><span class="sub">by ${escapeHtml(job.userID)}</span></td>
           <td><span class="desc">${escapeHtml(job.description)}</span></td>
           <td class="num">${priorityPill(job.priority)}</td>
-          <td>${statusBadge(job.status)}</td>
+          <td>${statusBadge(job._stageStatus, job._stageLabel)}</td>
           <td class="num nowrap">#${fmt(job.submissionSequence)}</td>
         </tr>`
       )
       .join('');
-    emptyState('recent-empty', recent.length === 0);
+    emptyState('recent-empty', remaining.length === 0);
 
     // Pipeline quick actions
     const dashTransfer = $('dash-transfer-btn');
