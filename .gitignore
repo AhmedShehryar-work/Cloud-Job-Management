@@ -1,0 +1,16 @@
+# build output
+build/
+build-*/
+cmake-build-*/
+
+# IDE / OS noise
+.vscode/
+.idea/
+*.user
+.DS_Store
+Thumbs.db
+
+# local binaries
+CloudFlow
+cloudflow.exe
+cloudflow_tests.exe
